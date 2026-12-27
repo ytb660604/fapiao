@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#0C447C">
+<title>發票對獎</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="對獎">
+<style>
+  /* 給長輩用的原則：一頁只做一件事、上面一句大字說現在做什麼、「回首頁」固定在最下面 */
+  :root { --ink:#111; --blue:#0C447C; --line:#8A8A8A; --soft:#F1F1F1; --red:#B00020; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display:none !important; }
+  html { font-size: 20px; }
+  html.huge { font-size: 24px; }
+  body { margin:0; background:#fff; color:var(--ink); font-family: system-ui, "Noto Sans TC", "PingFang TC", sans-serif; line-height:1.4; }
+  main { max-width: 520px; margin: 0 auto; padding: calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left)); }
+  section { display:none; }
+  section.on { display:flex; flex-direction:column; min-height:calc(100vh - 10px - env(safe-area-inset-top)); min-height:calc(100dvh - 10px - env(safe-area-inset-top)); }
+  .homebar { margin-top:auto; position:sticky; bottom:0; z-index:2; background:#fff; padding:.5rem 0 calc(.5rem + env(safe-area-inset-bottom)); }
+  .homebar button { min-height:min(3.4rem, 9vh); }
+  h1 { font-size:2rem; margin:.2rem 0 0; text-align:center; }
+  h2 { font-size:1.6rem; margin:.1rem 0 .3rem; text-align:center; line-height:1.3; white-space:pre-line; }
+  .ask { font-size:1.15rem; text-align:center; margin:.1rem 0 .4rem; color:#333; white-space:pre-line; }
+  button, .btn { font: inherit; font-weight:700; width:100%; min-height:3.4rem; border-radius:16px; border:3px solid var(--line); background:#fff; color:var(--ink); padding:.3rem .5rem; display:flex; align-items:center; justify-content:center; gap:.4rem; text-decoration:none; cursor:pointer; }
+  button:active { transform: scale(.98); }
+  .primary { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .menu button { min-height:min(5.6rem, 16vh); font-size:min(2rem, 12vw); white-space:nowrap; margin-top:.8rem; justify-content:flex-start; padding-left:1rem; gap:.7rem; }
+  .ic { width:1.2em; height:1.2em; flex:none; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; vertical-align:-.22em; }
+  .menu .ic { width:min(2.3rem, 13vw); height:min(2.3rem, 13vw); }
+  .big { min-height:min(4.4rem, 11vh); font-size:1.6rem; }
+  #again { min-height:min(3.4rem, 9vh); }
+  .stack > * { margin-top:.6rem; }
+  .row { display:flex; gap:.6rem; }
+  .row > * { flex:1; }
+  .seg button[aria-pressed="true"] { background:#111; border-color:#111; color:#fff; }
+  .note { font-size:.9rem; color:#333; text-align:center; margin:.4rem 0 0; }
+  .note:empty { display:none; }
+  .note.err { color:var(--red); font-weight:700; }
+  #engine, #rPeriod { white-space:pre-line; }
+  #engineRetry { min-height:2.8rem; font-size:1rem; margin-top:.4rem; }
+  .warn { background:#FFE2A8; color:#3A2200; border-radius:14px; padding:.5rem; text-align:center; font-weight:700; font-size:1.15rem; margin:.7rem 0 0; white-space:pre-line; }
+  .warn .ic { margin-right:.3rem; }
+  .quiet { margin-top:1.3rem; padding-bottom:.6rem; text-align:center; }
+  .quiet button { width:auto; display:inline-flex; min-height:2.2rem; font-size:.8rem; font-weight:500; border-width:1px; border-radius:10px; color:#444; padding:.2rem 1rem; }
+  /* 相機：佔掉剩下的高度，按鈕出現時自己縮 */
+  .cam { position:relative; flex:1 1 0; min-height:240px; background:#000; border-radius:16px; overflow:hidden; }
+  .cam video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  #frame { position:absolute; left:4%; right:4%; top:14%; bottom:26%; border:5px dashed #fff; border-radius:12px; box-shadow:0 0 0 200vmax rgba(0,0,0,.25); }
+  #torch { position:absolute; left:0; right:0; bottom:5%; margin:0 auto; width:fit-content; min-height:2.8rem; padding:.2rem 1.2rem; z-index:1; }
+  #hint { font-size:1.45rem; font-weight:800; text-align:center; margin:0 0 .5rem; min-height:3.6rem; display:flex; align-items:center; justify-content:center; line-height:1.3; white-space:pre-line; }
+  #scan.nocam .cam { display:none; }
+  #scan.nocam #hint { margin:1.5rem 0; }
+  /* 結果 */
+  .card { border-radius:20px; padding:min(1.2rem, 3.2vh) .6rem; text-align:center; }
+  .card .t { font-size:min(2.3rem, 7.4vh); font-weight:800; }
+  .card .a { font-size:min(2.2rem, 7vh); font-weight:800; white-space:pre-line; }
+  .card .n { font-size:min(1.35rem, 4.4vh); line-height:1.3; font-weight:700; margin-top:.4rem; white-space:pre-line; }
+  .card .a:empty, .card .n:empty, .card .i:empty { display:none; }
+  .card .i .ic { width:min(3rem, 9vh); height:min(3rem, 9vh); }
+  .win { background:#1E5B12; color:#fff; }
+  .lose { background:#E4E4E4; }
+  .hold { background:#FFD27A; color:#2E1B00; }
+  .bignum { text-align:center; font-size:1.5rem; font-weight:700; letter-spacing:.04em; margin:.5rem 0 0; font-variant-numeric: tabular-nums; }
+  .bignum:empty { display:none; }
+  .bignum em { font-style:normal; font-weight:800; font-size:1.35em; text-decoration:underline; }
+  .feedback { display:flex; align-items:center; gap:.4rem; margin-top:.3rem; font-size:.7rem; color:#555; }
+  .feedback span { flex:1.3; text-align:right; }
+  .feedback button { flex:1; min-height:2rem; font-size:.75rem; border-width:1px; border-radius:10px; }
+  .feedback button[aria-pressed="true"] { background:#111; color:#fff; }
+  /* 中獎畫面和分月結果：兩顆按鈕並排，小螢幕才不會被「回首頁」蓋住 */
+  #result.bigwin .stack, #result.table .stack { display:grid; grid-template-columns:1fr 1fr; column-gap:.6rem; }
+  #result.bigwin #call { grid-column:1 / -1; }
+  #result.bigwin #next, #result.bigwin #again, #result.table #next, #result.table #again { font-size:1.15rem; min-height:min(3.6rem, 10vh); white-space:nowrap; }
+  #result.bigwin #next .ic, #result.bigwin #again .ic, #result.table #next .ic, #result.table #again .ic { display:none; }
+  #result.bigwin .card .i { display:none; }
+  @media (orientation: portrait) and (max-height: 700px) {
+    #result .card .i { display:none; }
+    #result.bigwin .card { padding-top:.4rem; padding-bottom:.4rem; }
+    #result.bigwin .card .n { line-height:1.2; margin-top:.2rem; }
+    #result.bigwin .bignum { margin-top:.2rem; }
+    #result.bigwin .note { margin-top:.1rem; }
+    #result.bigwin .stack > * { margin-top:.4rem; }
+  }
+  /* 後三碼沒對到：照月份分兩塊 */
+  #result.table #card, #result.table #rNumber, #result.table #rPeriod, #result.table #feedback { display:none; }
+  .mbox { border-radius:18px; padding:min(.5rem, 1.2vh) .4rem; margin-top:.5rem; text-align:center; }
+  .mbox .mm { font-size:min(1.35rem, 4.6vh); font-weight:800; }
+  .mbox .mv { font-size:min(2.6rem, 8vh); font-weight:800; line-height:1.2; }
+  .mbox .ms { font-size:min(1rem, 3.4vh); font-weight:700; }
+  .mbox .ms:empty { display:none; }
+  /* 對後三碼 */
+  .slots { display:flex; justify-content:center; gap:.25rem; margin:.2rem 0 .5rem; }
+  .slots span { width:2rem; height:2.4rem; border-bottom:4px solid #111; font-size:2rem; font-weight:800; text-align:center; line-height:2.3rem; }
+  .slots span.fixed { color:var(--red); }
+  #kPeriods button { min-height:min(4.8rem, 13vh); font-size:1.9rem; }
+  #kPeriods button { flex-wrap:wrap; }
+  #kPeriods button small { font-size:1.1rem; }
+  #kMic { min-height:min(4rem, 11vh); font-size:1.45rem; }
+  #kMic.listening { background:var(--red); border-color:var(--red); }
+  .pad { display:grid; grid-template-columns:repeat(3,1fr); gap:.45rem; margin-top:.6rem; }
+  .pad button { min-height:min(3rem, 8.2vh); font-size:min(2rem, 6vh); line-height:1.1; padding:0; }
+  .pad button.word { font-size:1.05rem; }
+  @media (orientation: portrait) and (max-height: 660px) { .pad button { min-height:7.6vh; } }
+  @media (orientation: portrait) and (max-height: 700px) {
+    .menu button { margin-top:.5rem; }
+    .quiet { margin-top:.3rem; padding-bottom:.2rem; }
+  }
+  /* 中獎號碼 */
+  #nTabs button, #nRead { min-height:min(3.4rem, 8.4vh); }
+  .numbox div { line-height:1.25; }
+  #nBody .warn { font-size:.95rem; padding:.3rem; margin-top:.4rem; }
+  .numbox { border:2px solid var(--line); border-radius:14px; padding:.4rem; margin-top:.6rem; text-align:center; }
+  .numbox b { display:block; font-size:1rem; font-weight:700; }
+  .numbox div { font-size:2.2rem; font-weight:800; letter-spacing:.06em; font-variant-numeric: tabular-nums; }
+  .numbox.small div { font-size:1.05rem; font-weight:700; letter-spacing:.02em; }
+  .numbox em { font-style:normal; color:var(--red); text-decoration:underline; }
+  /* 家人用 */
+  .item { border-bottom:2px solid var(--soft); padding:.6rem 0; }
+  .item p { margin:0 0 .4rem; font-size:.85rem; }
+  .item button { min-height:2.6rem; font-size:.85rem; }
+  .ok { color:#1E5B12; font-weight:700; white-space:nowrap; }
+  input[type=tel] { width:100%; font:inherit; padding:.5rem; border:2px solid var(--line); border-radius:12px; }
+  textarea { width:100%; height:40vh; font-size:.7rem; border:2px solid var(--line); border-radius:12px; padding:.5rem; }
+  /* 手機橫著拿（iPhone 不一定鎖得住直向）：改成左右排，按鈕才不會被切掉 */
+  @media (orientation: landscape) and (max-height: 500px) {
+    main { max-width: 820px; }
+    h1 { font-size:1.4rem; margin:0; }
+    h2 { font-size:1.3rem; margin:0; line-height:1.2; }
+    .ask { font-size:1rem; margin:0; }
+    .warn { font-size:1rem; padding:.25rem; margin-top:.3rem; }
+    .menu { display:flex; gap:.6rem; margin-top:.6rem; }
+    .menu button { flex:1; flex-direction:column; justify-content:center; margin-top:0; padding:.4rem; min-height:36vh; font-size:min(1.6rem, 4.4vw); }
+    .quiet { margin-top:.5rem; padding-bottom:.3rem; }
+    #kPeriods { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin-top:.4rem; }
+    #kPeriods > * { margin-top:0; }
+    #kPeriods button { min-height:19vh; font-size:1.5rem; }
+    #kEntry { display:grid; grid-template-columns:1fr 1fr; column-gap:.8rem; align-content:start; }
+    #slots, #kVoice { grid-column:1; }
+    #kConfirm { grid-column:1 / -1; }
+    #pad { grid-column:2; grid-row:1 / span 2; margin-top:0; }
+    .pad button { min-height:11.6vh; font-size:min(1.6rem, 7vh); }
+    #kTitle { white-space:normal; }
+    /* 結果頁：大卡片在左、號碼和按鈕在右，不用往下滑 */
+    #result.on { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:auto auto auto 1fr auto; column-gap:.8rem; align-content:start; }
+    #card { grid-column:1; grid-row:1 / span 4; align-self:start; }
+    #rNumber, #rPeriod, #feedback, #result .stack { grid-column:2; }
+    #result .homebar { grid-column:1 / -1; grid-row:5; align-self:end; }
+    #result.table.on { display:flex; }
+    #result.table #months { display:flex; flex-wrap:wrap; column-gap:.6rem; }
+    #result.table #months > .mhead { flex-basis:100%; display:flex; justify-content:center; align-items:baseline; gap:1rem; }
+    #result.table #months > p { flex-basis:100%; }
+    #result.table #months > .mbox { flex:1; }
+    #result.bigwin .stack > * { margin-top:.35rem; }
+    #result .bignum { margin-top:.2rem; }
+    #result .note { margin-top:.15rem; }
+    .mbox { margin-top:.3rem; padding:.25rem; }
+    .mbox .mm { font-size:1.1rem; }
+    .mbox .mv { font-size:1.7rem; }
+    /* 中獎號碼頁：按鈕排一列、號碼分兩欄 */
+    #nums.on { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:auto auto 1fr auto; column-gap:.6rem; align-content:start; }
+    #nums h2, #nBody, #nums .homebar { grid-column:1 / -1; }
+    #nTabs button, #nRead { min-height:2.3rem; }
+    #nums .stack > * { margin-top:0; }
+    #nBody { display:grid; grid-template-columns:1fr 1fr; column-gap:.6rem; align-content:start; }
+    #nBody > .note, #nBody > .warn { grid-column:1 / -1; margin-top:.2rem; }
+    #nums .homebar { align-self:end; }
+    #hint { font-size:1.15rem; min-height:0; margin:0 0 .2rem; }
+    .cam { min-height:150px; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+  <section id="home" class="on">
+    <h1>發票對獎</h1>
+    <div id="remind" aria-live="polite"></div>
+    <div class="menu">
+      <button id="start" class="primary"><i data-icon="camera"></i><span>照發票</span></button>
+      <button id="openKey"><i data-icon="mic"></i><span>對後三碼</span></button>
+      <button id="openNums"><i data-icon="list"></i><span>中獎號碼</span></button>
+    </div>
+    <p class="note" id="engine">準備中，請等一下…</p>
+    <button id="engineRetry" hidden>再試一次下載</button>
+    <div class="row seg" id="langRow" role="group" aria-label="語音" style="margin-top:.8rem" hidden>
+      <button data-lang="zh" aria-pressed="true">國語</button>
+      <button data-lang="tw" aria-pressed="false">台語</button>
+    </div>
+    <div class="quiet"><button id="openSetup">家人設定</button></div>
+  </section>
+
+  <section id="scan">
+    <p id="hint" aria-live="polite">把發票放進框框</p>
+    <p class="note" id="camHelp"></p>
+    <div class="cam">
+      <video id="video" playsinline muted autoplay></video>
+      <div id="frame"></div>
+      <button id="torch" hidden><i data-icon="bulb"></i><span>開燈</span></button>
+    </div>
+    <p class="note" id="scanEngine"></p>
+    <div class="stack">
+      <button id="toKey" class="big" hidden><i data-icon="mic"></i><span>照不到？用講的</span></button>
+    </div>
+    <div class="homebar"><button class="goHome"><i data-icon="back"></i><span>回首頁</span></button></div>
+  </section>
+
+  <section id="result" aria-live="polite">
+    <div id="months" hidden>
+      <div class="mhead"><h2 id="mTail"></h2><p class="ask">看發票最上面寫幾月</p></div>
+      <div class="mbox lose" id="mMiss"><div class="mm"></div><div class="mv">沒中</div></div>
+      <div class="mbox hold" id="mKeep"><div class="mm"></div><div class="mv">先收好</div><div class="ms"></div></div>
+      <p class="note">更早的月份：過期了</p>
+    </div>
+    <div id="card" class="card">
+      <div class="i" id="rIcon"></div>
+      <div class="t" id="rTitle"></div>
+      <div class="a" id="rAmount"></div>
+      <div class="n" id="rNote"></div>
+    </div>
+    <div class="bignum" id="rNumber"></div>
+    <p class="note" id="rPeriod"></p>
+    <div class="feedback" id="feedback">
+      <span>號碼對嗎？</span>
+      <button data-fb="ok" aria-pressed="false">一樣</button>
+      <button data-fb="bad" aria-pressed="false">不一樣</button>
+    </div>
+    <div class="stack">
+      <a id="call" class="btn primary big" hidden><i data-icon="phone"></i><span>打給家人</span></a>
+      <button id="next" class="primary big"><i data-icon="camera"></i><span>再照一張</span></button>
+      <button id="again"><i data-icon="speaker"></i><span>再聽一次</span></button>
+    </div>
+    <div class="homebar"><button class="goHome"><i data-icon="back"></i><span>回首頁</span></button></div>
+  </section>
+
+  <section id="key">
+    <h2 id="kTitle">後三碼多少？</h2>
+    <p class="ask" id="kSub">發票號碼最後 3 個字</p>
+    <div id="kPeriods" class="stack" hidden></div>
+    <div id="kEntry">
+      <div class="slots" id="slots"></div>
+      <div id="kVoice">
+        <button id="kMic" class="primary"><i data-icon="mic"></i><span>按我，用講的</span></button>
+        <p class="note" id="kHeard" aria-live="polite"></p>
+      </div>
+      <div id="kConfirm" hidden>
+        <div class="bignum" id="kSaid" style="font-size:3.4rem"></div>
+        <div class="row" style="margin-top:.8rem">
+          <button id="kYes" class="primary" style="min-height:5.5rem;font-size:1.8rem"><i data-icon="check"></i><span>對</span></button>
+          <button id="kNo" style="min-height:5.5rem;font-size:1.5rem"><i data-icon="cross"></i><span>重講</span></button>
+        </div>
+      </div>
+      <div class="pad" id="pad"></div>
+    </div>
+    <div class="homebar"><button class="goHome"><i data-icon="back"></i><span>回首頁</span></button></div>
+  </section>
+
+  <section id="nums">
+    <h2>紅字一樣就中獎</h2>
+    <div class="row seg" id="nTabs"></div>
+    <div class="stack"><button id="nRead" class="primary"><i data-icon="speaker"></i><span>唸給我聽</span></button></div>
+    <div id="nBody" aria-live="polite"></div>
+    <div class="homebar"><button class="goHome"><i data-icon="back"></i><span>回首頁</span></button></div>
+  </section>
+
+  <section id="setup">
+    <h2>家人設定</h2>
+    <div class="item">
+      <p><b>語音</b>　台語要先在下面錄音；錄好後首頁會出現切換鈕。</p>
+      <div class="row seg">
+        <button data-lang="zh" aria-pressed="true">國語</button>
+        <button data-lang="tw" aria-pressed="false">台語</button>
+      </div>
+      <div class="row" style="margin-top:.4rem"><button id="testZh"><i data-icon="speaker"></i><span>試聽國語</span></button></div>
+      <p class="note" id="voiceInfo"></p>
+      <p class="note">「用講的」要有網路，聲音會傳到雲端辨識。照片只在手機裡處理，不會上傳。</p>
+    </div>
+    <div class="item">
+      <p><b>字的大小</b></p>
+      <div class="row seg">
+        <button data-font="big" aria-pressed="true">大</button>
+        <button data-font="huge" aria-pressed="false">特大</button>
+      </div>
+    </div>
+    <div class="item">
+      <p><b>家人電話</b>（中大獎時出現「打給家人」，只存在這支手機）</p>
+      <input type="tel" id="phone" inputmode="tel" autocomplete="off" placeholder="09xx-xxx-xxx">
+    </div>
+    <div class="item">
+      <p><b>使用紀錄</b>　<span id="verInfo"></span></p>
+      <p id="srcInfo"></p>
+      <p>要查讀錯號碼時才打開，結果畫面會多一排「號碼對嗎？」。</p>
+      <div class="row seg" style="margin-bottom:.4rem">
+        <button data-test="on" aria-pressed="false">打開</button>
+        <button data-test="off" aria-pressed="true">不用</button>
+      </div>
+      <button id="openReport">打開使用紀錄</button>
+    </div>
+    <div class="item">
+      <p><b>台語錄音</b>　按「錄音」，用台語把那句的意思講一次，再按「停」。沒錄的句子會改用國語。錄音只存在這支手機。</p>
+    </div>
+    <div id="recList"></div>
+    <div class="homebar"><button class="goHome"><i data-icon="back"></i><span>回首頁</span></button></div>
+  </section>
+
+  <section id="report">
+    <h2>使用紀錄</h2>
+    <p class="note" style="text-align:left">讀錯或讀不到的時候，按「複製」，把內容傳給幫忙設定的人。</p>
+    <textarea id="reportText"></textarea>
+    <div class="stack">
+      <button id="copy" class="primary">複製</button>
+      <button id="clearLog">清除掃描紀錄</button>
+    </div>
+    <div class="homebar"><button class="goHome"><i data-icon="back"></i><span>回首頁</span></button></div>
+  </section>
+
+</main>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
